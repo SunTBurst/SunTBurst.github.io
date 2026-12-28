@@ -1,0 +1,98 @@
+---
+import type { PortalIndexEntry } from '../../types/portal';
+import type { PostItem } from '../../utils/postsFetcher';
+import { siteConfig } from '../../config/site';
+import { breezeCover, journalTopics, spotlight, topicsFor } from '../../utils/breeze';
+import { calculateReadingTime } from '../../utils/readingTime';
+import Icon from './Icon.astro';
+import Save from './Save.astro';
+import '../../styles/breeze-journal.css';
+
+interface Props { posts: PostItem[]; entries: PortalIndexEntry[] }
+const { posts, entries } = Astro.props;
+const identity = Astro.locals.cmsSettings ?? siteConfig;
+const avatar = identity.avatar === siteConfig.avatar ? '/images/breeze/avatar.webp' : identity.avatar;
+const byId = new Map(posts.map(p => ['post:' + p.id, p]));
+const talks = entries.filter(e => e.kind === 'talk').slice(0, 2);
+const knowledge = entries.filter(e => e.kind === 'knowledge');
+const featured = posts.find(p => p.slug === spotlight) ?? (posts.length > 1 ? posts[0] : null);
+const types = {knowledge:'知识库',project:'项目',talk:'随记',post:'文章'};
+const cards = entries.filter(e => Object.hasOwn(types, e.kind)).map(entry => {
+  const post = byId.get(entry.id);
+  const category = post?.category || types[entry.kind as keyof typeof types];
+  const topics = topicsFor(entry);
+  const cover = post ? breezeCover(post) : '/images/breeze/' + (entry.kind === 'project' ? 'site' : entry.kind === 'talk' ? 'cliff' : 'grid') + '.webp';
+  return { entry, post, topics, category, cover, special: !!post && featured === post };
+}).filter(card => card.post || card.topics.length);
+const topics = journalTopics.map(t => ({ ...t, count:cards.filter(c => c.topics.includes(t.title)).length })).filter(t=>t.count);
+const categories = [...new Set(posts.map(p => p.category || '文章'))];
+let recent = 0;
+---
+<div class="breeze-journal">
+  <section id="recent-posts" class="breeze-feed" aria-labelledby="recent-posts-title">
+    <div class="journal-top">
+      <h2 id="recent-posts-title"><Icon name="NotebookPen" /><span>最近文章</span></h2>
+      <div class="journal-categories" aria-label="筛选文章" hidden>
+        <button type="button" data-filter="" aria-pressed="true">全部</button>
+        {categories.map(category => <button type="button" data-filter={category} aria-pressed="false">{category}</button>)}
+      </div>
+      <button type="button" data-clear-topic hidden><Icon name="ArrowLeft" />全部文章</button>
+    </div>
+    {cards.map(({entry,post,topics,category,cover,special}) => (
+      <article class:list={['journal-entry',special && 'journal-feature']} data-group={category} data-groups={JSON.stringify(topics)}
+        data-kind={entry.kind} hidden={!post}>
+        <a class="journal-cover" href={entry.href} aria-hidden="true" tabindex="-1"><img src={cover} alt="" loading={special?'eager':'lazy'} decoding="async" /></a>
+        <div class="journal-body">
+          {special && <span class="journal-flag"><Icon name="Feather" />推荐阅读</span>}
+          <div class="journal-info">
+            <span><Icon name="FolderOpen" />{category}</span>
+            <time datetime={entry.updatedAt}><Icon name="CalendarDays" />{entry.updatedAt.slice(0,10).replaceAll('-','.')}</time>
+            {post && <span><Icon name="Clock3" />{calculateReadingTime(post.content)} 分钟</span>}
+          </div>
+          <Save {entry} />
+          <h3><a href={entry.href} data-post-link={!!post} data-touch-target={post && !special && recent++ < 4 ? 'recent-post' : undefined}>{entry.title}</a></h3>
+          <p>{post?.slug === spotlight && entry.description.startsWith('从央国企商务合同工作的沟通压力出发') ? '合同谈判、对外澄清，同一句话发给不同的人，分寸都不一样。这是我动手做微信沟通助手的起点。' : entry.description}</p>
+          <div class="journal-end">
+            <span class="journal-resume" hidden></span>
+            {special && post ? <span class="journal-more">阅读全文 <Icon name="MoveRight" /><small>{calculateReadingTime(post.content)} 分钟</small></span>
+              : <>{(post?.tags ?? entry.topics).slice(0,3).map(tag=><a href={post ? '/tag/'+encodeURIComponent(tag)+'/' : '/search?q='+encodeURIComponent(tag)} data-journal-tag={tag}>#{tag}</a>)}<Icon name="ArrowUpRight" /></>}
+          </div>
+        </div>
+      </article>
+    ))}
+    {!posts.length && <p class="journal-empty">这里还没有文章。可以先看看<a href="/knowledge">公开知识库</a>或<a href="/projects">项目</a>。</p>}
+    <a class="journal-all" href="/posts">全部文章 <Icon name="ArrowRight" /></a>
+  </section>
+  <aside class="journal-rail" aria-label="关于作者与更多阅读">
+    <section class="journal-author">
+      <img class="journal-panorama" src="/images/breeze/field.webp" alt="" decoding="async" />
+      <div class="journal-byline">
+        <img src={avatar} alt="" width="82" height="82" />
+        <div><a href="/about">{identity.author} <Icon name="ArrowUpRight" /></a>
+          <span><Icon name="MapPin" />沙特阿拉伯</span>
+        </div>
+      </div>
+      <p>在海外做新能源项目的商务与合同管理，工作之余也写点实用的小工具。</p>
+      <div class="journal-social">
+        <a href="https://github.com/SunTBurst" target="_blank" rel="noopener noreferrer"><Icon name="CodeXml" />GitHub</a>
+        <a href="/rss.xml"><Icon name="Rss" />RSS 订阅</a>
+      </div>
+    </section>
+    {topics.length > 0 && <section class="journal-topics" hidden>
+      <h2><Icon name="Compass" />按主题读</h2>
+      {topics.map(t => <button type="button" data-journal-topic={t.title} aria-pressed="false"><Icon name={t.icon} />{t.title}<span>{t.count} 篇</span><Icon name="ChevronRight" /></button>)}
+    </section>}
+    <section class="journal-notes">
+      <h2><a href="/knowledge"><Icon name="Library" />知识库<Icon name="ArrowUpRight" /></a></h2>
+      {knowledge.slice(0,3).map(k => <a href={k.href}>{k.title}</a>)}
+      <a href="/ai" class="journal-guide">AI 导览 <Icon name="ArrowRight" /></a>
+    </section>
+    <section id="recent-activity" class="journal-notes">
+      <h2><a href="/talks"><Icon name="Feather" />最近随记<Icon name="ArrowUpRight" /></a></h2>
+      {talks.map(t => <a href={t.href} data-touch-target="activity-entry">{t.description.slice(0,85) || t.title}</a>)}
+    </section>
+  </aside>
+</div>
+<script>
+  import '../../scripts/breeze-journal';
+</script>

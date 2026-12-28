@@ -57,6 +57,11 @@
   }
 
   function clearData() {
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('breeze:read:')) sessionStorage.removeItem(key);
+      }
+    } catch {}
     if (!storage) return;
     clearLocalPortalData(storage);
     favorites = [];
@@ -79,8 +84,8 @@
 
 <section aria-labelledby="favorites-manager-title" class="mx-auto mt-5 max-w-4xl border-4 border-[#0284c7] bg-white p-5 shadow-[7px_7px_0_0_#0284c7] dark:bg-slate-800 sm:p-8">
   <h1 id="favorites-manager-title" class="text-3xl font-black text-[#075985] dark:text-[#bae6fd]">收藏与阅读足迹</h1>
-  <p class="mt-4 font-bold leading-7">所有内容都只保存在本浏览器的 localStorage，不会上传，也不会上传正文、查询、邮件或对话内容。</p>
-  <p class="mt-2 font-bold leading-7">未登录状态下也可持续使用，清空仅影响 <code>suntburst:favorites:v1</code>、<code>suntburst:footprints:v1</code> 和 <code>suntburst:history-enabled:v1</code>。</p>
+  <p class="mt-4 font-bold leading-7">收藏和足迹只保存在本浏览器的 localStorage，不会上传。无需登录即可使用。</p>
+  <p class="mt-2 leading-7">清空会移除收藏和足迹，关闭足迹记录，并清除当前标签页的文章续读进度。</p>
 
   <label class="mt-5 flex items-center gap-2 font-black">
     <input type="checkbox" aria-describedby="history-help" checked={historyEnabled} on:change={toggleHistory} class="size-5" />

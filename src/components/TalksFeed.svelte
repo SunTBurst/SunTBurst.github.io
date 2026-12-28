@@ -5,6 +5,8 @@
   import { onMount, afterUpdate, tick } from 'svelte';
 
   export let talks: TalkItem[] = [];
+  export let author: string = siteConfig.author;
+  export let avatar: string = siteConfig.avatar;
   export let talksPerPage: number = 10;
 
   let selectedTag: string | null = null;
@@ -221,10 +223,10 @@
       >
         <!-- Avatar & Meta Header -->
         <div data-layout-talk-header class="flex gap-4 items-center mb-4 select-none">
-          <img src={siteConfig.avatar} alt="SunTBurst" class="h-10 w-10 flex-shrink-0 -rotate-3 rounded-sm border-3 border-[#0284c7] bg-[#fde68a] shadow-[4px_4px_0px_0px_#0284c7]" />
+          <img src={avatar} alt={author} class="h-11 w-11 flex-shrink-0 rounded-full object-cover" />
           <div>
              <div class="font-black text-[#0284c7] tracking-wide flex items-center gap-2 text-sm leading-none">
-                {siteConfig.author}
+                {author}
                 {#if talk.mood}
                   <span class="text-xs ml-1" title="心情">{talk.mood}</span>
                 {/if}

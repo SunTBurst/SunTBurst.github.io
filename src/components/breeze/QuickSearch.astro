@@ -1,0 +1,67 @@
+---
+import type { PortalIndexEntry } from '../../types/portal';
+import Icon from './Icon.astro';
+interface Props { entries: PortalIndexEntry[] }
+const kinds = {post:'文章', talk:'随记', project:'项目', knowledge:'知识库', update:'动态', page:'页面'};
+const { entries } = Astro.props;
+---
+<dialog id="breeze-search" aria-label="站内搜索">
+  <form action="/search" role="search">
+    <Icon name="Search" />
+    <input name="q" type="search" aria-label="搜索内容" placeholder="搜索标题、简介或标签" autocomplete="off" autofocus />
+    <button type="button" aria-label="关闭搜索"><Icon name="X" /></button>
+  </form>
+  <div class="quick-results">
+    {entries.filter(e => e.kind !== 'page').map(e => <a href={e.href} data-search-text={[e.title, e.description, ...e.topics].join(' ')}><small>{kinds[e.kind]}</small><span>{e.title}</span><Icon name="ChevronRight"/></a>)}
+  </div>
+  <a href="/search" class="full-search">前往全文搜索 <Icon name="ArrowRight"/></a>
+</dialog>
+<script>
+  import { decideUnifiedSearchKey } from '../../utils/unifiedSearchCore';
+  const modal = document.querySelector<HTMLDialogElement>('#breeze-search')!;
+  const box = modal.querySelector('input')!;
+  const all = Array.from(modal.querySelectorAll<HTMLAnchorElement>('[data-search-text]'));
+  const full = modal.querySelector<HTMLAnchorElement>('.full-search')!;
+  modal.querySelector('button')!.onclick=()=>modal.close();
+  modal.addEventListener('click', event=>{
+    if(event.target===modal || (event.target as Element).closest('a')) modal.close();
+  });
+  box.oninput = () => {
+    const q = box.value.trim().toLowerCase();
+    for(const a of all) a.hidden = !a.dataset.searchText!.toLowerCase().includes(q);
+    full.href = q ? '/search?q=' + encodeURIComponent(box.value.trim()) : '/search';
+  };
+  modal.addEventListener('keydown', event=>{
+    if(event.key==='Escape' && !event.isComposing) {
+      event.preventDefault();
+      modal.close();
+      return;
+    }
+    const links = all.filter(a=>!a.hidden).concat(full);
+    if(event.isComposing) return;
+    if(event.key==='Enter' && event.target===box) {event.preventDefault(); links[0].click(); return}
+    const move=decideUnifiedSearchKey(event, links.indexOf(document.activeElement as HTMLAnchorElement),links.length);
+    if(move.action==='focus'){event.preventDefault(); links[move.index].focus()}
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='/' && !event.ctrlKey && !event.metaKey && !event.altKey && !document.querySelector('dialog[open]') &&
+       !(event.target as Element).closest('input,textarea,[contenteditable]')){
+      event.preventDefault(); modal.showModal();
+    }
+  });
+</script>
+<style>
+  dialog {width:min(640px,94vw);margin:auto;padding:0;background:var(--breeze-card);color:var(--breeze-ink);border:0;border-radius:20px;box-shadow:0 22px 100px #031f4640}
+  dialog::backdrop{background:#052d5070;backdrop-filter:blur(10px)}
+  :global(body:has(#breeze-search[open])){overflow:hidden}
+  form, a:not([hidden]) {display:flex;align-items:center;gap:14px;padding:12px 22px}
+  form {border-bottom:1px solid var(--breeze-rule)}
+  form input {min-width:0;flex:1;font-size:17px;outline:none!important}
+  form:focus-within {border-color:var(--breeze-blue)}
+  button {width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--breeze-soft)}
+  .quick-results {max-height:52dvh;overflow:auto;padding:9px 0}
+  .quick-results:not(:has(a:not([hidden])))::before{content:'没有匹配的标题或简介，可以继续搜正文。';display:block;padding:22px}
+  a:hover{background:var(--breeze-soft)} a:focus-visible{outline-offset:-4px!important}
+  small {min-width:48px;color:var(--breeze-blue)}
+  a span{flex:1;overflow-wrap:anywhere} .full-search{color:var(--breeze-blue);border-top:1px solid var(--breeze-rule)}
+</style>

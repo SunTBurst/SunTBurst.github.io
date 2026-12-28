@@ -1,14 +1,12 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
-  import type { NavigationGroups } from '../config/navigation';
+  import { onMount } from 'svelte';
+  import { isNavigationActive, type NavigationGroups } from '../config/navigation';
 
   export let groups: NavigationGroups;
+  export let pathname: string;
 
+  let dialog: HTMLDialogElement;
   let open = false;
-  let dialog: HTMLDivElement;
-  let opener: HTMLButtonElement;
-  let savedBodyOverflow = '';
-  let bodyLocked = false;
 
   const groupLabels = {
     primary: '主要导航',
@@ -16,127 +14,65 @@
     connect: '连接',
   } as const;
 
-  function lockBody() {
-    if (bodyLocked) return;
-    savedBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    bodyLocked = true;
-  }
-
-  function unlockBody() {
-    if (!bodyLocked) return;
-    document.body.style.overflow = savedBodyOverflow;
-    bodyLocked = false;
-  }
-
-  function focusableElements() {
-    if (!dialog) return [];
-    return Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-  }
-
   function openMenu() {
-    if (open) return;
+    dialog.showModal();
     open = true;
-    lockBody();
-
-    void tick().then(() => {
-      const firstRouteLink = dialog?.querySelector<HTMLAnchorElement>('a[href]');
-      (firstRouteLink ?? focusableElements()[0])?.focus();
-    });
+    dialog.querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
   }
 
-  function closeMenu() {
-    if (!open) return;
-    open = false;
-    unlockBody();
-    opener?.focus();
+  function openAppearance() {
+    dialog.close();
+    document.dispatchEvent(new Event('breeze:appearance'));
   }
 
-  function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeMenu();
-      return;
-    }
-
-    if (event.key !== 'Tab') return;
-
-    const focusable = focusableElements();
-    if (focusable.length === 0) {
-      event.preventDefault();
-      dialog?.focus();
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const activeElement = document.activeElement;
-
-    if (event.shiftKey && (activeElement === first || !dialog.contains(activeElement))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (activeElement === last || !dialog.contains(activeElement))) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  onDestroy(unlockBody);
+  onMount(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeIfWide = () => { if (desktop.matches && dialog.open) dialog.close(); };
+    desktop.addEventListener('change', closeIfWide);
+    return () => desktop.removeEventListener('change', closeIfWide);
+  });
 </script>
 
 <button
-  bind:this={opener}
   type="button"
   aria-label="打开主菜单"
   aria-expanded={open}
   aria-controls="mobile-main-menu"
+  aria-haspopup="dialog"
   on:click={openMenu}
-  class="min-h-[44px] min-w-[44px] border-2 border-[#0284c7] bg-[#fde68a] px-3 text-sm font-black text-[#0284c7] shadow-[3px_3px_0px_0px_#0284c7] transition hover:-translate-y-0.5 hover:bg-[#0ea5e9] hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus:outline-none focus:ring-4 focus:ring-[#0ea5e9]/40 dark:bg-slate-700 dark:text-[#fde68a]"
+  class="breeze-tool"
 >
-  菜单
+  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><use href="#svg-Menu" /></svg>
 </button>
-
-{#if open}
-  <div class="fixed inset-0 z-[2000] bg-slate-950/50" aria-hidden="true"></div>
-  <div
-    bind:this={dialog}
-    id="mobile-main-menu"
-    role="dialog"
-    aria-modal="true"
-    aria-label="主菜单"
-    tabindex="-1"
-    on:keydown={handleKeydown}
-    class="fixed inset-x-3 top-3 z-[2001] max-h-[calc(100vh-1.5rem)] overflow-y-auto border-4 border-[#0284c7] bg-[#fdfbf7] p-4 shadow-[7px_7px_0px_0px_#0284c7] dark:bg-slate-900"
-  >
-    <div class="mb-4 flex items-center justify-between gap-3 border-b-2 border-[#0284c7] pb-3">
-      <p class="text-base font-black text-[#0284c7]">主菜单</p>
-      <button
-        type="button"
-        aria-label="关闭主菜单"
-        on:click={closeMenu}
-        class="min-h-[44px] min-w-[44px] border-2 border-[#0284c7] bg-white px-3 text-sm font-black text-[#0284c7] shadow-[2px_2px_0px_0px_#0284c7] transition hover:bg-[#f87171] hover:text-white motion-reduce:transition-none focus:outline-none focus:ring-4 focus:ring-[#0ea5e9]/40 dark:bg-slate-700 dark:text-[#fde68a]"
-      >
-        关闭
+<dialog
+  bind:this={dialog}
+  id="mobile-main-menu"
+  class="breeze-drawer"
+  aria-label="主菜单"
+  on:close={() => open = false}
+  on:pointerdown={(event) => { if (event.target === dialog) dialog.close(); }}
+>
+  <div class="breeze-drawer-body">
+    <div class="breeze-drawer-head">
+      <button type="button" on:click={openAppearance}>外观设置</button>
+      <button type="button" aria-label="关闭主菜单" on:click={() => dialog.close()} class="breeze-tool">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><use href="#svg-X" /></svg>
       </button>
     </div>
 
     {#each Object.entries(groups) as [groupName, items]}
-      <nav aria-label={groupLabels[groupName as keyof typeof groupLabels]} class="mb-5 last:mb-0">
-        <p class="mb-2 text-xs font-black tracking-[0.18em] text-[#0369a1]">{groupLabels[groupName as keyof typeof groupLabels]}</p>
-        <ul class="grid gap-2">
+      <nav aria-label={groupLabels[groupName as keyof typeof groupLabels]}>
+        <p>{groupLabels[groupName as keyof typeof groupLabels]}</p>
+        <div>
           {#each items as item}
-            <li>
-              <a
-                href={item.href}
-                on:click={closeMenu}
-                class="flex min-h-[44px] items-center border-2 border-[#0284c7] bg-[#e0f2fe] px-3 text-sm font-black text-[#0284c7] shadow-[2px_2px_0px_0px_#0284c7] transition hover:-translate-y-0.5 hover:bg-[#0ea5e9] hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus:outline-none focus:ring-4 focus:ring-[#0ea5e9]/40 dark:bg-slate-800 dark:text-[#bae6fd]"
-              >
-                {item.label}
-              </a>
-            </li>
+            <a
+              href={item.href}
+              aria-current={isNavigationActive(pathname, item) ? 'page' : undefined}
+              on:click={() => dialog.close()}
+            >{item.label}</a>
           {/each}
-        </ul>
+        </div>
       </nav>
     {/each}
   </div>
-{/if}
+</dialog>

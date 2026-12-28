@@ -1,37 +1,20 @@
 ---
-import PortalHome from '../components/home/PortalHome.astro';
 import Layout from '../layouts/Layout.astro';
-import type { PortalProject } from '../types/portal';
-import { buildHomeModel } from '../utils/homeModel';
-import { getPublishedProjects } from '../utils/portalCollections';
+import Hero from '../components/breeze/Hero.astro';
+import Journal from '../components/breeze/Journal.astro';
+import QuickSearch from '../components/breeze/QuickSearch.astro';
+import { siteConfig } from '../config/site';
+import { journalSubtitle } from '../utils/breeze';
+import { getProcessedPosts } from '../utils/postsFetcher';
 import { buildPortalIndex } from '../utils/portalIndex';
-import { normalizeEntrySlug } from '../utils/slugify';
 
-const portalIndex = await buildPortalIndex();
-const publishedProjects = await getPublishedProjects();
-const projects: PortalProject[] = publishedProjects.map((entry) => ({
-  slug: normalizeEntrySlug(entry),
-  title: entry.data.title,
-  summary: entry.data.summary,
-  status: entry.data.status,
-  href: `/projects/${encodeURIComponent(normalizeEntrySlug(entry))}/`,
-  updated: entry.data.updated.toISOString().slice(0, 10),
-}));
-const byKind = (kind: 'post' | 'talk' | 'knowledge' | 'update') => portalIndex.filter((entry) => entry.kind === kind);
-const model = buildHomeModel({
-  allowProjectFallback: !Astro.locals.cmsSettings,
-  posts: byKind('post'),
-  talks: byKind('talk'),
-  knowledge: byKind('knowledge'),
-  projects,
-  updates: byKind('update'),
-});
-if (Astro.locals.cmsSettings) {
-  model.identity = { ...model.identity, name: Astro.locals.cmsSettings.author, tagline: Astro.locals.cmsSettings.subtitle };
-}
+const settings = Astro.locals.cmsSettings;
+const subtitle = settings?.subtitle && settings.subtitle !== siteConfig.subtitle ? settings.subtitle : journalSubtitle;
+const [posts, entries] = await Promise.all([getProcessedPosts(), buildPortalIndex()]);
 ---
-
-<Layout title={Astro.locals.cmsSettings?.title ?? 'SunTBurst 个人门户'} description={Astro.locals.cmsSettings?.subtitle ?? '把学习、实践与知识连接成一张长期生长的地图'} isPortalHome hidePageBanner>
-  {Astro.locals.cmsSettings?.announcement && <aside role="note" class="mx-auto mb-6 max-w-4xl rounded-lg border border-sky-300 bg-sky-50 p-4 text-sky-900 dark:bg-slate-800 dark:text-sky-100">{Astro.locals.cmsSettings.announcement}</aside>}
-  <PortalHome model={model} />
+<Layout title={settings?.title ?? siteConfig.title} description={subtitle} image="/images/breeze/field.webp" isPortalHome hidePageBanner>
+  <Hero subtitle={subtitle} />
+  {settings?.announcement && <aside role="note" class="breeze-notice">{settings.announcement}</aside>}
+  <Journal {posts} {entries} />
+  <QuickSearch {entries} />
 </Layout>

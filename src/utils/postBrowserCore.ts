@@ -7,6 +7,7 @@ export interface PublicPostBrowseEntry {
   category: string;
   tags: string[];
   searchText?: string;
+  cover?: string;
 }
 
 export interface PostBrowseState {

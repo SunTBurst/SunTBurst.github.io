@@ -6,7 +6,6 @@ import { appearanceConfig } from '../config/site';
 <details class="appearance-picker" data-appearance-picker>
   <summary aria-label="选择配色和版式" title="选择配色和版式">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 0 0 17c2.2 0 1-2.5 2.5-3.5s6 .4 6-5" /><circle cx="8" cy="9" r=".8" /><circle cx="12" cy="7" r=".8" /><circle cx="16" cy="9" r=".8" /></svg>
-    <span class="appearance-label">外观</span>
   </summary>
   <div class="appearance-panel">
     <div class="appearance-heading"><h2>选择你的阅读风格</h2><button type="button" data-close-appearance aria-label="关闭外观面板">×</button></div>
@@ -35,9 +34,9 @@ import { appearanceConfig } from '../config/site';
         ))}
       </div>
     </fieldset>
-    <p class="appearance-note">点击即预览。配色与版式分别选择，只保存在当前浏览器。</p>
+    <p class="appearance-note">点击可预览。配色与版式仅保存在当前浏览器。</p>
     <button type="button" class="appearance-reset" data-reset-appearance>恢复默认配色和版式</button>
-    <p class="appearance-status" data-appearance-status role="status" aria-live="polite">明暗模式可用旁边的月亮 / 太阳按钮切换。</p>
+    <p class="appearance-status" data-appearance-status role="status" aria-live="polite">用导航栏中的月亮或太阳按钮切换明暗模式。</p>
   </div>
 </details>
 
@@ -66,15 +65,27 @@ import { appearanceConfig } from '../config/site';
       root.dataset.layout = selected.layout;
       syncInputs();
       const saved = persistAppearancePreference(selected, options);
-      if (status) status.textContent = saved ? '已应用并记住，下次打开仍使用这套外观。' : '已应用；浏览器未允许保存，下次打开会恢复默认。';
+      if (status) status.textContent = saved ? '已记住这套外观。' : '浏览器未允许保存，下次打开会恢复默认。';
       window.dispatchEvent(new CustomEvent('portal:appearance-change', { detail: { ...selected, mode: root.classList.contains('dark') ? 'dark' : 'light' } }));
     };
     paletteInputs.forEach((input) => input.addEventListener('change', () => { if (input.checked) apply({ ...current(), palette: input.value }); }));
     layoutInputs.forEach((input) => input.addEventListener('change', () => { if (input.checked) apply({ ...current(), layout: input.value }); }));
     const close = (returnFocus = false) => {
       picker.open = false;
-      if (returnFocus) picker.querySelector('summary')?.focus();
+      if (returnFocus) {
+        const trigger = window.matchMedia('(max-width: 1023px)').matches
+          ? document.querySelector<HTMLButtonElement>('[aria-controls="mobile-main-menu"]')
+          : picker.querySelector('summary');
+        trigger?.focus();
+      }
     };
+    document.addEventListener('breeze:appearance', () => {
+      // Let the drawer click finish before enabling outside-click dismissal.
+      requestAnimationFrame(() => {
+        picker.open = true;
+        picker.querySelector<HTMLButtonElement>('[data-close-appearance]')?.focus();
+      });
+    });
     picker.querySelector('[data-close-appearance]')?.addEventListener('click', () => close(true));
     picker.querySelector('[data-reset-appearance]')?.addEventListener('click', () => apply(options.defaults));
     document.addEventListener('click', (event) => { if (event.target instanceof Node && !picker.contains(event.target)) close(); });
@@ -86,12 +97,12 @@ import { appearanceConfig } from '../config/site';
 </script>
 
 <style>
-  .appearance-picker { position: relative; color: var(--site-link, #075985); }
-  summary { display: flex; min-width: 44px; min-height: 44px; gap: .35rem; align-items: center; justify-content: center; padding: 0 .5rem; list-style: none; border-radius: .4rem; cursor: pointer; font-size: .875rem; font-weight: 600; }
+  .appearance-picker { position: relative; color: inherit; }
+  summary { display: flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; list-style: none; border-radius: 50%; cursor: pointer; }
   summary::-webkit-details-marker { display: none; }
   summary svg { width: 20px; height: 20px; }
-  summary:hover, details[open] summary { background: var(--site-tint, #e0f2fe); }
-  .appearance-panel { position: fixed; top: 70px; right: max(8px, calc((100% - 1152px) / 2)); width: min(360px, calc(100% - 16px)); max-height: calc(100dvh - 86px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--site-border, #0284c7); border-radius: .8rem; padding: 1rem; background: var(--site-surface, #fffdf8); color: var(--site-text, #334155); box-shadow: 0 12px 35px rgb(0 0 0 / .18); z-index: 120; }
+  summary:hover, details[open] summary { background: var(--breeze-card); color: var(--breeze-blue); }
+  .appearance-panel { position: fixed; top: var(--navbar-height); right: max(8px, calc((100% - var(--breeze-width)) / 2)); width: min(360px, calc(100% - 16px)); max-height: calc(100dvh - var(--navbar-height) - 12px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--breeze-rule); border-radius: 18px; padding: 1rem; background: var(--breeze-card); color: var(--breeze-ink); box-shadow: 0 12px 35px rgb(12 53 88 / .15); z-index: 120; }
   .appearance-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
   h2 { font-size: 1rem; font-weight: 700; margin: 0; }
   .appearance-heading button { min-width: 44px; min-height: 44px; border-radius: .3rem; font-size: 1.5rem; cursor: pointer; }
@@ -115,5 +126,8 @@ import { appearanceConfig } from '../config/site';
   .appearance-reset { width: 100%; min-height: 44px; margin-top: .65rem; border: 1px solid var(--site-border); border-radius: .4rem; font-size: .8rem; font-weight: 600; color: var(--site-link); cursor: pointer; }
   .appearance-reset:hover, .appearance-heading button:hover { background: var(--site-tint); }
   .appearance-status { min-height: 2.5em; margin: .65rem 0 0; }
-  @media (max-width: 639px) { .appearance-label { display: none; } }
+  @media (max-width: 1023px) {
+    summary { display: none; }
+    .appearance-panel { right: 8px; }
+  }
 </style>

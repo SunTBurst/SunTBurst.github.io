@@ -1,42 +1,102 @@
 ---
 import GlobalTools from './GlobalTools.astro';
 import MobileNav from './MobileNav.svelte';
-import { isNavigationActive, navigationGroups } from '../config/navigation';
+import Icon from './breeze/Icon.astro';
+import { isNavigationActive, navigationGroups, type NavigationItem } from '../config/navigation';
 import { siteConfig } from '../config/site';
+import '../styles/breeze-nav.css';
 
 const { pathname } = Astro.url;
 const runtimeSite = Astro.locals.cmsSettings ?? siteConfig;
-const linkClass = (active: boolean) => `flex min-h-[44px] items-center rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ea5e9]/40 motion-reduce:transition-none ${active ? 'bg-[#0369a1] text-white' : 'text-[#075985] hover:bg-[#e0f2fe] dark:text-[#bae6fd] dark:hover:bg-slate-800'}`;
+const { primary, explore, connect } = navigationGroups;
+const routes: NavigationItem[] = [
+  { href: '/', label: '首页', match: 'exact' },
+  ...primary.filter(item => item.href !== '/about'),
+  { href: '/knowledge', label: '知识库', match: 'prefix' },
+  { href: '/projects', label: '项目', match: 'prefix' },
+  ...primary.filter(item => item.href === '/about'),
+];
+const active = (item: NavigationItem) =>
+  isNavigationActive(pathname, item) || (item.href === '/talks' && pathname.startsWith('/talk/'));
+const mobileGroups = {
+  primary: routes,
+  explore: explore.filter(item => !routes.some(route => route.href === item.href)),
+  connect: [
+    ...connect,
+    { href: '/write', label: '写作工具', match: 'prefix' },
+    { href: '/admin/', label: '管理后台', match: 'exact' },
+  ],
+} as const;
 ---
 
-<header data-portal-shell class="fixed inset-x-0 top-0 z-[100] border-b-2 border-[#0284c7] site-surface px-2 py-2 dark:bg-slate-900 sm:px-4">
-  <div class="mx-auto flex w-full max-w-6xl items-center gap-2">
-    <a href="/" class="flex min-h-[44px] min-w-0 shrink items-center gap-2 font-black tracking-wide text-[#075985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ea5e9]/40 dark:text-[#bae6fd]">
-      <img src={runtimeSite.avatar} alt={runtimeSite.author} class="h-9 w-9 shrink-0 border-2 border-[#0284c7] bg-[#fde68a] shadow-[2px_2px_0_0_#0284c7]" />
-      <span class="max-w-[9rem] truncate text-sm sm:max-w-none sm:text-base">{runtimeSite.author}</span>
+<header data-portal-shell class="breeze-mast">
+  <div class="breeze-mast-inner">
+    <a href="/" class="breeze-brand">
+      <Icon name="Wind" />
+      <span>{runtimeSite.author}</span>
     </a>
 
-    <nav aria-label="主要导航" class="ml-auto hidden items-center gap-2 xl:flex">
-      {navigationGroups.primary.map((item) => (
-        <a href={item.href} data-desktop-primary aria-current={isNavigationActive(pathname, item) ? 'page' : undefined} class={linkClass(isNavigationActive(pathname, item))}>{item.label}</a>
-      ))}
-    </nav>
+    <div class="breeze-routes">
+      <nav aria-label="主要导航" class="hidden xl:flex">
+        {routes.map(item => (
+          <a href={item.href}
+             data-desktop-primary={primary.some(link => link.href === item.href) || undefined}
+             aria-current={active(item) ? 'page' : undefined}
+             class:list={['breeze-nav-link', active(item) && 'bg-[#0369a1] text-white']}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <details data-explore-menu class="relative hidden xl:block">
+        <summary class="breeze-nav-link">更多</summary>
+        <div class="breeze-overflow max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain">
+          <a class="breeze-owner" href="/about">
+            <img src={runtimeSite.avatar} alt="" width="32" height="32" loading="lazy" />
+            <span>{runtimeSite.author}</span>
+          </a>
+          <nav aria-label="探索导航">
+            {explore.map(item => <a href={item.href} aria-current={active(item) ? 'page' : undefined}>{item.label}</a>)}
+          </nav>
+          <nav aria-label="连接导航">
+            {connect.map(item => <a href={item.href}>{item.label}</a>)}
+            <a href="/write">写作工具</a>
+            <a href="/admin/">管理后台</a>
+          </nav>
+        </div>
+      </details>
+    </div>
 
-    <details data-explore-menu class="relative hidden xl:block">
-      <summary class="flex min-h-[44px] cursor-pointer list-none items-center rounded-md px-3 text-sm font-semibold text-[#075985] hover:bg-[#e0f2fe] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ea5e9]/40 dark:bg-slate-800 dark:text-[#bae6fd]">更多</summary>
-      <div class="absolute right-0 top-[calc(100%+0.5rem)] z-[110] grid max-h-[calc(100dvh-88px)] w-56 gap-2 overflow-y-auto overscroll-contain rounded-lg border border-[#0284c7]/25 site-surface p-3 shadow-lg dark:bg-slate-900">
-        <nav aria-label="探索导航" class="grid gap-2">
-          {navigationGroups.explore.map((item) => <a href={item.href} class={linkClass(isNavigationActive(pathname, item))}>{item.label}</a>)}
-        </nav>
-        <nav aria-label="连接导航" class="grid gap-2 border-t-2 border-dashed border-[#0284c7] pt-3">
-          {navigationGroups.connect.map((item) => <a href={item.href} class={linkClass(isNavigationActive(pathname, item))}>{item.label}</a>)}
-        </nav>
-      </div>
-    </details>
-
-    <div data-global-tools class="ml-auto shrink-0 xl:ml-2"><GlobalTools /></div>
-    <a href="/account/" class="inline-flex min-h-[44px] shrink-0 items-center px-2 text-sm font-semibold text-[#075985] dark:text-[#bae6fd]">登录</a>
-    <div data-mobile-shell class="shrink-0 xl:hidden"><MobileNav groups={navigationGroups} client:load /></div>
+    <div class="breeze-utilities">
+      <div data-global-tools><GlobalTools /></div>
+      <a href="/account/" aria-label="登录" class="breeze-account">
+        <Icon name="UserRound" /><span>登录</span>
+      </a>
+      <div data-mobile-shell class="xl:hidden"><MobileNav groups={mobileGroups} {pathname} client:load /></div>
+    </div>
   </div>
-
 </header>
+
+<script>
+  const mast = document.querySelector<HTMLElement>('[data-portal-shell]');
+  const menu = document.querySelector<HTMLDetailsElement>('[data-explore-menu]');
+  if (mast && document.documentElement.dataset.breeze === 'home') {
+    const syncMast = () => mast.classList.toggle('is-scrolled', window.scrollY > 32);
+    syncMast();
+    window.addEventListener('scroll', syncMast, { passive: true });
+    window.addEventListener('pageshow', syncMast);
+  }
+  if (menu) {
+    function closeOutside(event: Event) {
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+    document.addEventListener('click', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        event.preventDefault();
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+  }
+</script>

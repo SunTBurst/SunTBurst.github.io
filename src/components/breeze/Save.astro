@@ -1,0 +1,43 @@
+---
+import type { PortalIndexEntry } from '../../types/portal';
+import Icon from './Icon.astro';
+interface Props { entry: PortalIndexEntry }
+const {entry} = Astro.props;
+---
+<button class="breeze-save" type="button" data-portal-bookmark data-save-href={entry.href} data-save-title={entry.title} data-save-kind={entry.kind}
+  title="收藏" aria-pressed="false" aria-label={'收藏 ' + entry.title}><Icon name="Bookmark" /></button>
+<script>
+  import { FAVORITES_STORAGE_KEY as key, readStoredItems, removeStoredItem, upsertStoredItem, writeStoredItems } from '../../utils/browserStorage';
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-save-href]'));
+  let storage: Storage | null = null;
+  try { storage = localStorage; } catch {}
+  const message = document.createElement('div');
+  message.setAttribute('role','status');
+  message.className = 'breeze-toast';
+  document.body.append(message);
+  let fade: number;
+  function sync() {
+    const saved = new Set(readStoredItems(storage,key).map(item=>item.href));
+    buttons.forEach(button=>{
+      const selected = saved.has(button.dataset.saveHref!);
+      button.setAttribute('aria-pressed', String(selected));
+      button.title = selected ? '取消收藏' : '收藏';
+      button.setAttribute('aria-label', button.title + ' ' + button.dataset.saveTitle);
+    });
+  }
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const {saveHref:href, saveTitle:title, saveKind:kind} = button.dataset;
+    if (!href || !title || !kind) return;
+    const items = readStoredItems(storage,key);
+    const saved = items.some(item=>item.href===href);
+    const next = saved ? removeStoredItem(items,href) : upsertStoredItem(items,{href,title,kind,savedAt:Date.now()});
+    const success = writeStoredItems(storage,key,next);
+    sync();
+    message.textContent = success ? (saved ? '已取消收藏' : '已加入我的收藏') : '当前浏览器无法保存收藏';
+    clearTimeout(fade);
+    fade = window.setTimeout(()=>{message.textContent=''},1700);
+  }));
+  sync();
+  window.addEventListener('storage',sync);
+  window.addEventListener('pageshow',sync);
+</script>

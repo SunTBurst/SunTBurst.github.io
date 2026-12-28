@@ -2,7 +2,7 @@
 import NavBar from '../components/NavBar.astro';
 import IntentPrefetch from '../components/IntentPrefetch.astro';
 import ReadingFootprint from '../components/ReadingFootprint.astro';
-import PortalEffects from '../components/PortalEffects.astro';
+import Sprite from '../components/breeze/Sprite.astro';
 import PortalFooter from '../components/PortalFooter.astro';
 import { PageBanner } from '../components/PageBanner';
 import { appearanceConfig, siteConfig } from '../config/site';
@@ -11,6 +11,7 @@ import { buildAppearanceBootstrap } from '../utils/appearancePreference';
 import '../index.css';
 import '../styles/appearance.css';
 import '../styles/layout-presets.css';
+import '../styles/breeze.css';
 const runtimeSite = Astro.locals.cmsSettings ?? siteConfig;
 
 interface Props {
@@ -63,12 +64,24 @@ const socialImage = image ? new URL(image, Astro.site ?? siteConfig.url) : new U
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-palette={appearanceOptions.defaults.palette} data-layout={appearanceOptions.defaults.layout} data-default-palette={appearanceOptions.defaults.palette} data-default-layout={appearanceOptions.defaults.layout}>
+<html lang="zh-CN" data-breeze={isPortalHome ? 'home' : isArticle ? 'reader' : 'page'} data-view="field" data-palette={appearanceOptions.defaults.palette} data-layout={appearanceOptions.defaults.layout} data-default-palette={appearanceOptions.defaults.palette} data-default-layout={appearanceOptions.defaults.layout}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style is:global set:html={appearanceCss}></style>
     <script is:inline data-appearance-bootstrap set:html={appearanceBootstrap}></script>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let day = 'field';
+        try {
+          const saved = localStorage.getItem('suntburst:landscape');
+          if (['solar', 'coast', 'field'].includes(saved)) day = saved;
+        } catch {}
+        root.dataset.day = day;
+        root.dataset.view = root.classList.contains('dark') ? 'night' : day;
+      })();
+    </script>
     <meta name="description" content={description} />
     {robots && <meta name="robots" content={robots} />}
     {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
@@ -86,13 +99,13 @@ const socialImage = image ? new URL(image, Astro.site ?? siteConfig.url) : new U
       data-skip-link
       class="fixed left-3 top-3 z-[3000] flex min-h-[44px] -translate-y-24 items-center border-3 border-[#075985] bg-[#fde68a] px-4 font-black text-[#075985] shadow-[4px_4px_0_0_#075985] transition-transform focus:translate-y-0 focus:outline-none focus:ring-4 focus:ring-[#0ea5e9]/40 motion-reduce:transition-none"
     >跳到正文</a>
-    <PortalEffects />
+    <Sprite />
     <ReadingFootprint />
     <IntentPrefetch />
     <NavBar />
-    <div class={`flex min-h-screen flex-col pt-16 ${isArticle ? 'article-paper-shell' : ''}`}>
-      <main id="main-content" class="flex-1 px-2 py-3 sm:px-6 sm:py-6 md:px-8 md:py-8">
-        <div class="mx-auto w-full max-w-[1440px]">
+    <div class:list={['flex min-h-screen flex-col', !isPortalHome && 'breeze-page', isArticle && 'article-paper-shell']}>
+      <main id="main-content" class:list={['flex-1',!isPortalHome && 'px-2 py-3 sm:px-6 sm:py-6 md:px-8 md:py-8']}>
+        <div class:list={['mx-auto w-full', !isPortalHome && 'max-w-[1440px]']}>
           {!hidePageBanner && !isPortalHome && <div class="mb-5 sm:mb-8">
             <PageBanner
               pathname={Astro.url.pathname}
@@ -110,6 +123,7 @@ const socialImage = image ? new URL(image, Astro.site ?? siteConfig.url) : new U
     </div>
     <script>
       import { shouldLayoutConsumePortalSearch } from '../utils/portalToolActivation';
+      import '../scripts/breeze';
 
       function installPortalToolConsumers() {
         const state = window as Window & { __portalToolConsumersInstalled?: boolean };
@@ -119,6 +133,8 @@ const socialImage = image ? new URL(image, Astro.site ?? siteConfig.url) : new U
         window.addEventListener('portal:open-search', (event) => {
           if (!shouldLayoutConsumePortalSearch(window.location.pathname)) return;
           event.preventDefault();
+          const search = document.querySelector<HTMLDialogElement>('#breeze-search');
+          if (search) { search.showModal(); return; }
           window.location.assign('/search');
         });
         window.addEventListener('portal:random-explore', (event) => {

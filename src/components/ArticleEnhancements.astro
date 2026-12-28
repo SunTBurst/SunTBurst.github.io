@@ -7,12 +7,13 @@ interface Props {
   title?: string;
   description?: string;
   canonicalUrl?: string;
+  reader?: boolean;
 }
 
-const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props;
+const { title = '', description = '', canonicalUrl = '', reader = false } = Astro.props as Props;
 ---
 
-<ReadingProgress />
+{!reader && <ReadingProgress />}
 <BackToTop />
 <div class="mt-4">
   <ShareMenu client:load title={title} description={description} canonicalUrl={canonicalUrl} />
@@ -96,19 +97,16 @@ const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props
 
   function setupImageLightbox() {
     if (!articleRoot) return;
-    const images = Array.from(articleRoot.querySelectorAll('img'))
-      .filter((img) => {
-        const src = img.getAttribute('src') ?? '';
-        return src && (src.startsWith('/') || src.startsWith(location.origin));
-      })
-      .map((img) => img.getAttribute('src') || '');
-
-    if (images.length === 0) return;
-
-      const sourceImages = Array.from(articleRoot.querySelectorAll('img')).filter((img) => {
-        const src = img.getAttribute('src') ?? '';
-        return src && (src.startsWith('/') || src.startsWith(location.origin));
-      });
+    const sourceImages = Array.from(articleRoot.querySelectorAll('img')).filter((img) => {
+      if (img.closest('[data-reader-byline]')) return false;
+      try {
+        return !!img.getAttribute('src') && new URL(img.src, location.href).origin === location.origin;
+      } catch {
+        return false;
+      }
+    });
+    const images = sourceImages.map((img) => img.src);
+    if (!images.length) return;
 
     let currentIndex = 0;
     let overlay: HTMLDivElement | null = null;
@@ -133,8 +131,7 @@ const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props
     }
 
     function openOverlay(index: number) {
-      const imageUrl = images[index];
-      if (!imageUrl) return;
+      if (!images[index]) return;
       currentIndex = index;
 
       overlay = document.createElement('div');
@@ -147,7 +144,7 @@ const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props
         <button type="button" aria-label="关闭图片查看器" class="absolute top-4 right-4 z-[310] rounded-sm border-2 border-white/20 bg-white/10 p-2 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,0.45)] transition-all hover:bg-white/30">✕</button>
         <button type="button" aria-label="上一张" class="lightbox-nav-prev absolute left-4 top-1/2 z-[310] -translate-y-1/2 rounded-sm border-2 border-white/20 bg-white/10 p-3 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,0.45)] transition-all hover:bg-white/30">‹</button>
         <button type="button" aria-label="下一张" class="lightbox-nav-next absolute right-4 top-1/2 z-[310] -translate-y-1/2 rounded-sm border-2 border-white/20 bg-white/10 p-3 text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,0.45)] transition-all hover:bg-white/30">›</button>
-        <img src="${imageUrl}" data-lightbox-image alt="文章图片预览" class="relative z-[300] max-h-[88vh] max-w-[90vw] rounded-sm border-4 border-white object-contain shadow-[6px_6px_0px_0px_rgba(0,0,0,0.5)]" />
+        <img data-lightbox-image alt="文章图片预览" class="relative z-[300] max-h-[88vh] max-w-[90vw] rounded-sm border-4 border-white object-contain shadow-[6px_6px_0px_0px_rgba(0,0,0,0.5)]" />
         <div class="absolute bottom-6 left-1/2 z-[310] -translate-x-1/2 rounded-sm border-2 border-white/20 bg-black/65 px-4 py-1 text-sm font-mono font-black tracking-widest text-white shadow" data-lightbox-indicator>${index + 1} / ${images.length}</div>
       `;
 
@@ -173,10 +170,11 @@ const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props
 
       document.body.appendChild(overlay);
       indicator = overlay.querySelector<HTMLDivElement>('[data-lightbox-indicator]');
+      renderOverlay();
       document.body.classList.add('overflow-hidden');
 
       overlay.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
+        if (event.key === 'Escape') {
           closeOverlay();
         }
         if (event.key === 'ArrowLeft') {
@@ -193,7 +191,7 @@ const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props
       overlay.focus?.();
     }
 
-      sourceImages.forEach((img, index) => {
+    sourceImages.forEach((img, index) => {
       img.classList.add('cursor-zoom-in');
       img.setAttribute('tabindex', '0');
       img.setAttribute('aria-label', `打开图片预览 第 ${index + 1} 张`);
@@ -230,11 +228,13 @@ const { title = '', description = '', canonicalUrl = '' } = Astro.props as Props
   }
 
   function setupReadability() {
-    updateReadingProgress();
     setupBackToTop();
     setupImageLightbox();
-    setupTocHighlight();
     setupReadMore();
+    // The full reader uses a single scroll handler for progress, TOC and resume.
+    if (articleRoot?.closest('[data-breeze-reader]')) return;
+    updateReadingProgress();
+    setupTocHighlight();
     window.addEventListener('scroll', updateReadingProgress, { passive: true });
     window.addEventListener('resize', updateReadingProgress);
     document.addEventListener('astro:after-swap', updateReadingProgress);

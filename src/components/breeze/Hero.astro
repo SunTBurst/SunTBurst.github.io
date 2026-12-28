@@ -1,0 +1,167 @@
+---
+import Icon from './Icon.astro';
+import '../../styles/breeze-hero.css';
+
+interface Props {
+  subtitle: string;
+}
+
+const { subtitle } = Astro.props;
+const scenes = [
+  { id: 'coast', title: '风电海岸', icon: 'Wind', thumbnail: 'cliff' },
+  { id: 'solar', title: '沙漠晨光', icon: 'Sunrise', thumbnail: 'solar' },
+  { id: 'night', title: '海岸星夜', icon: 'MoonStar', thumbnail: 'night' },
+  { id: 'field', title: '旷野风场', icon: 'MountainSnow', thumbnail: 'field' },
+] as const;
+
+// The original painting is 2041 x 770. Coordinates anchor each tower's base.
+// [x, y, scale, initial blade angle, seconds per revolution, opacity, foreshortening]
+const mills = [
+ [1059,539,.222,15,13.6,.76,.84],
+ [1154,508,.301,92,12.7,.84,.87],
+ [1290,527,.53,46,14.2,.95,.855],
+ [1977,465,.309,31,13.3,.88,.79],
+ [1829,488,.552,77,15.6,.97,.81],
+ [1550,559,.992,44,14.8,1,.865]
+];
+const desertMills = [
+ [622,553,.105,28,15.7,.53,.75],[657,549,.09,85,14.4,.47,.77],
+ [731,554,.16,24,13.4,.71,.78],[792,548,.10,99,13.1,.59,.78],
+ [838,551,.12,51,14.1,.58,.80],[870,555,.15,51,13.9,.64,.85],
+ [989,553,.13,41,13.1,.68,.82],[1076,545,.10,35,14.2,.64,.85],
+ [1148,561,.17,29,15.8,.73,.84],[1287,552,.12,43,14.5,.68,.81],
+ [1318,547,.09,14,13.3,.65,.84],[1645,551,.22,39,14.7,.84,.82],
+ [1749,543,.13,85,13.1,.71,.84],[1983,550,.22,26,13.9,.78,.79],
+ [955,572,.29,10,15.6,.92,.81],[1390,563,.263,37,14.3,.91,.85],
+ [1838,563,.431,16,14.5,.95,.81],[1256,588,.51,35,14.2,.98,.83],
+ [1518,598,1.034,9,15.1,1,.867]
+];
+
+const gradients = [
+  { id: 'tower', stops: [[0,'mid'],[.13,'light'],[.37,'face'],[.56,'mid'],[.85,'shade'],[.94,'shade'],[1,'light']] },
+  { id: 'wing', stops: [[0,'mid'],[.43,'face'],[.60,'face'],[1,'mid']] },
+  { id: 'foot', stops: [[0,'mid'],[.38,'shade'],[.39,'deep'],[1,'shade']] },
+  { id: 'cab', stops: [[0,'light'],[.5,'face'],[1,'shade']] },
+] as const;
+---
+
+<section id="identity" class="breeze-hero" aria-labelledby="breeze-title" data-shown="field" data-idle>
+  <div class="breeze-sky" aria-hidden="true">
+    <div class="panorama">
+      <img class="plate" data-plate="field" src="/images/breeze/dunes.webp" alt="" fetchpriority="high" width="2042" height="770" />
+      <svg class="park" viewBox="0 0 2041 770" preserveAspectRatio="none">
+        <defs>
+          {gradients.map(({id, stops}) => (
+            <linearGradient id={`breeze-${id}`} x2={id === 'cab' ? 0 : 1} y2={id === 'cab' ? 1 : 0}>
+              {stops.map(([offset, stop]) => <stop offset={offset} stop-color={`var(--${stop})`} />)}
+            </linearGradient>
+          ))}
+          <radialGradient id="breeze-nose" cx=".35" cy=".26" r=".72">
+            <stop stop-color="var(--light)" /><stop offset=".46" stop-color="var(--face)" /><stop offset="1" stop-color="var(--shade)" />
+          </radialGradient>
+          <radialGradient id="breeze-aero">
+            <stop stop-color="#ff7554" /><stop offset=".25" stop-color="#ff583e" stop-opacity=".59" /><stop offset="1" stop-color="#ff3224" stop-opacity="0" />
+          </radialGradient>
+          <g id="breeze-foil">
+            <path d="M-3.5-7L-3.9-18C-4.6-29-10.2-36-10.1-51Q-9.8-83 2.6-191Q3-195 5-196Q9-114 6.5-56L3.7-17L3.3-7Z"
+             fill="url(#breeze-wing)" stroke="var(--edge)" stroke-opacity=".54" stroke-width=".76"/>
+            <path d="M-3.9-19Q-5-29-8.1-37Q-10.8-46-8.6-75Q-5-115 4-195Q-1.7-122-3.3-55Q-4-38-3.9-19" fill="var(--light)"/>
+            <path d="M1-21L4.5-61Q6-121 4.5-195Q9-109 6.5-56L3.8-21Z" fill="var(--shade)" opacity=".55"/>
+            <path d="M-4-15h8M-4-17h8" stroke="var(--deep)" stroke-opacity=".5" stroke-width=".85"/>
+            <path d="M1.5-182L2.8-192Q3-195 5-196L5.7-182Z" fill="var(--tip)"/>
+          </g>
+          <g id="breeze-support">
+            <path d="M-16 1L-9-3L62-14L27-3L13 1Z" opacity=".39" fill="var(--ground)"/>
+            <ellipse cy="1" rx="21" ry="3" fill="var(--ground)" opacity=".52"/>
+            <path d="M-14 1V-4L-8-7H8L14-5V0Q0 2-14 1Z" fill="url(#breeze-foot)"/>
+            <g transform="translate(0 -275)">
+             <path d="M-9 270L-4.4 2H4.4L9 270Q0 272-9 270Z" stroke="var(--edge)" stroke-width=".72" fill="url(#breeze-tower)"/>
+             <path d="M-5.5 58Q0 59.5 5.5 58M-6.7 126Q0 127.5 6.7 126M-7.7 195Q0 196.5 7.7 195M-9 262Q0 263.5 9 262" fill="none" stroke="var(--deep)" opacity=".56" stroke-width=".72"/>
+             <path d="M-4.5 8H4.5L4.9 35L-4.6 15Z" fill="var(--deep)" opacity=".56"/>
+             <path d="M-8-9Q1-11 22-10L30-7V5L26 8H-7Z" fill="url(#breeze-cab)" stroke="var(--edge)" stroke-width=".87"/>
+             <path d="M-7-7L23-7L30-5L26-9L2-10Z" fill="var(--light)"/>
+             <path d="M5-5H22L18-2H5Z" fill="var(--accent)"/>
+             <path d="M12-10V-17M18-10V-14H25V-10M23-5V1M25-5V1" stroke="var(--deep)" stroke-width=".98" fill="none"/>
+             <circle cx="12" cy="-17" r="1.35" fill="#da7860"/>
+            </g>
+            <path d="M-18 3L-23-3L-13 1L-14-4L-8 0L-4-2L-5 1L6 1L12-3L10 1L18-3L14 2Z" fill="var(--sod)"/>
+            <path d="M-11 3L-21-4L-12 0L-12-5L-9 0L-5-2L-7 2L8 1L15-5L12 0L22-4L15 1Z" fill="var(--grass)"/>
+          </g>
+          <g id="breeze-hub">
+            <path d="M-3-10Q-13-11-19-4Q-22 0-18 5Q-13 11-2 10Q3 0-3-10Z" fill="url(#breeze-nose)" stroke="var(--edge)" stroke-width=".73"/>
+            <path d="M-9-10Q-3 1-9 10" fill="none" stroke="var(--deep)" opacity=".53" stroke-width=".7"/>
+          </g>
+        </defs>
+        {[mills, desertMills].map((sites, group) => (
+          <g class={group === 0 ? 'sea-mills' : 'desert-mills'}>
+            {sites.map(([x, y, scale, angle, seconds, opacity, yaw]) => (
+              <g class={`site-${x}`} transform={`translate(${x} ${y}) scale(${scale})`} opacity={opacity}>
+                <g class="breeze-tower">
+                  <use href="#breeze-support" />
+                  <g transform="translate(0 -275)">
+                    {group === 0 && <g class="beacon">
+                      <circle cx="12" cy="-17" r="10" fill="url(#breeze-aero)" />
+                      <circle cx="12" cy="-17" r="1.95" fill="#ffa88a" />
+                    </g>}
+                    <g transform={`translate(-9 0) scale(${yaw} 1) rotate(${angle})`}>
+                      <g class="rotor" style={{ animationDuration: `${seconds}s` }}>
+                        {[0,120,240].map(r => <use href="#breeze-foil" transform={`rotate(${r})`} />)}
+                      </g>
+                    </g>
+                    <use href="#breeze-hub" />
+                  </g>
+                </g>
+              </g>
+            ))}
+          </g>
+        ))}
+      </svg>
+      <canvas hidden></canvas>
+    </div>
+    <div class="breeze-wash"></div>
+  </div>
+
+  <div class="breeze-inner">
+    <div class="breeze-signature">
+      <h1 id="breeze-title"><img src="/images/breeze/title.webp" alt="风与光之间" width="1300" height="336" /></h1>
+      <p>{subtitle}</p>
+      <div class="breeze-actions">
+        <a href="#recent-posts">浏览文章 <Icon name="ArrowRight" /></a>
+        <a id="surprise" href="/explore"><Icon name="Shuffle" /> 随机看看</a>
+      </div>
+    </div>
+    <div class="breeze-controls" role="group" aria-label="风景切换" hidden>
+      <div class="breeze-cycler">
+        <button type="button" id="prev" aria-label="上一处风景"><Icon name="ChevronLeft" /></button>
+        <button type="button" id="scenelabel" aria-live="polite" aria-expanded="false" aria-controls="scenechoose" title="选择风景">
+          {scenes.map(({id, title, icon}) => (
+            <span data-label={id} hidden={id !== 'field'}><Icon name={icon} />{title}</span>
+          ))}
+          <Icon name="ChevronUp" />
+        </button>
+        <button type="button" id="next" aria-label="下一处风景"><Icon name="ChevronRight" /></button>
+      </div>
+      <button type="button" id="still" title="暂停动效" aria-label="暂停动效">
+        <Icon name="Pause" /><Icon name="Play" />
+      </button>
+      <div id="scenechoose" hidden role="group" aria-label="选择风景">
+        {scenes.map(({id,title,thumbnail}, i) => (
+          <button type="button" data-choice={i} data-scene={id} aria-pressed={id === 'field'}>
+            <img loading="lazy" decoding="async" width="148" height="70" src={`/images/breeze/${thumbnail}.webp`} alt="" />
+            <span>{title}</span><Icon name="Check" />
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <svg class="breeze-seam" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" fill="var(--breeze-base)">
+    <path opacity=".58" d="M0 25 Q180 6 465 33 T1000 31 T1440 18V60H0Z" />
+    <path d="M0 30 C280 62 478 4 760 28 S1130 55 1440 24V60H0Z" />
+  </svg>
+</section>
+
+<script>
+  import { startLandscape } from '../../scripts/breeze-landscape.js';
+  const hero = document.querySelector<HTMLElement>('.breeze-hero');
+  if (hero) startLandscape(hero);
+</script>

@@ -1,0 +1,78 @@
+/* The original palette ID stays valid for existing CMS and reader preferences. */
+html[data-breeze][data-palette="paper"] {
+  --site-background:#f3f9fe; --site-surface:#fff; --article-background:#fff;
+  --site-text:#102e4c; --site-text-muted:#4e6780; --site-link:#076bc5;
+  --site-tint:#e9f5ff; --site-primary:#086bc6; --site-border:#9bc8e8;
+  --site-highlight:#dcefff; --site-highlight-text:#104c80;
+}
+html[data-breeze][data-palette="paper"].dark {
+  --site-background:#08192f; --site-surface:#102742; --article-background:#102742;
+  --site-text:#f1f9ff; --site-text-muted:#a9c1d7; --site-link:#7ac8ff;
+  --site-tint:#163857; --site-primary:#086bc6; --site-border:#375779;
+  --site-highlight:#194879; --site-highlight-text:#d2eeff;
+}
+html[data-breeze] {
+  --breeze-width:min(84%,1260px);
+  --breeze-ink:var(--site-text); --breeze-muted:var(--site-text-muted);
+  --breeze-blue:var(--site-link); --breeze-card:var(--site-surface);
+  --breeze-base:var(--site-background); --breeze-soft:var(--site-tint);
+  --breeze-rule:color-mix(in srgb, var(--site-border) 34%, var(--site-surface));
+  --breeze-shadow:0 8px 26px #2759910d;
+  --navbar-height:74px;
+  font-family:'Segoe UI','Microsoft YaHei','PingFang SC',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+html[data-breeze].dark { --breeze-rule:color-mix(in srgb, var(--site-border) 64%, var(--site-surface)) }
+.breeze-page {padding-top:var(--navbar-height)}
+html[data-breeze] body {overflow-x:clip}
+html[data-breeze] :focus-visible {outline:3px solid var(--breeze-blue);outline-offset:3px}
+html[data-breeze] ::selection {background:#a5d8ff;color:#112849}
+html[data-breeze] button:not(:disabled) {cursor:pointer}
+html[data-breeze] .icon {flex-shrink:0}
+html[data-breeze] ::-webkit-scrollbar-track{border:0}
+html[data-breeze] ::-webkit-scrollbar-thumb{border-radius:12px}
+html[data-breeze] ::-webkit-scrollbar-thumb:hover{background:var(--breeze-blue)}
+/* Retain editorial / account page structure and form states. */
+html[data-breeze="page"] main :is(section,article,aside,div,li,details,figure)[class*="border-4"] {
+  border:1px solid var(--breeze-rule);border-radius:20px;
+  background:var(--breeze-card);box-shadow:var(--breeze-shadow);
+}
+html[data-breeze="page"] main :is(article,section,li,div,aside,summary,blockquote,img)[class*="border-2"] {
+  border-width:1px;border-color:var(--breeze-rule);border-radius:14px;box-shadow:none;
+}
+html[data-breeze="page"] main :is(a,button,label,input,select,textarea)[class*="border-"] {
+  border-width:1px;border-radius:12px;box-shadow:none;
+}
+html[data-breeze="page"] main :is(article,section,div)[class*="border-4"] :is(h1,h2,h3) {color:var(--breeze-ink);line-height:1.4}
+html[data-breeze="page"] main :is(p,li,div).font-bold {font-weight:450}
+html[data-breeze="page"] main .font-black {font-weight:650}
+html[data-breeze="page"] main p {overflow-wrap:anywhere}
+html[data-breeze="page"] main :is(article,section)[class*="border-4"] > p {color:var(--breeze-muted)}
+html[data-breeze="page"] main .prose {line-height:2;color:var(--breeze-ink)}
+html[data-breeze] .breeze-save {display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--breeze-muted)}
+html[data-breeze] .breeze-save:is(:hover,[aria-pressed=true]) {color:var(--breeze-blue);background:var(--breeze-soft)}
+.breeze-save[aria-pressed=true] svg {fill:currentColor}
+.breeze-save svg {width:18px;height:19px}
+.breeze-toast {position:fixed;inset:auto 50% 36px auto;transform:translate(50%,0);border-radius:30px;background:var(--breeze-ink);color:var(--breeze-card);padding:9px 18px;z-index:120;pointer-events:none;font-size:14px;width:max-content;max-width:90vw}
+.breeze-toast:empty {display:none}
+html[data-breeze="page"] main :is([data-layout-post-filters],[data-layout-post-card]) {
+  border:1px solid var(--breeze-rule);border-radius:16px;background:var(--breeze-card)
+}
+html[data-breeze="page"] main [data-layout-post-filters]{background:var(--breeze-base)}
+html[data-breeze="page"] main [data-layout-post-card]{position:relative;overflow:hidden}
+[data-layout-post-card] .breeze-tile{width:calc(100% + 2rem);max-width:none;margin:-1rem -1rem 1rem;aspect-ratio:2.6;object-fit:cover}
+[data-layout-post-card] [data-post-link]{font-size:18px;line-height:1.55;color:var(--breeze-ink)!important;text-decoration:none;word-break:normal;overflow-wrap:anywhere}
+[data-layout-post-card] [data-post-link]::after{position:absolute;inset:0;content:""}
+[data-layout-post-card] [data-post-link]:hover {color:var(--breeze-blue)!important}
+[data-layout-post-card] [data-layout-post-summary]{font-size:15px;line-height:1.85}
+[data-layout-post-card] :is([data-layout-post-meta],[data-layout-post-tags]){font-size:13px;color:var(--breeze-muted)}
+html[data-layout=compact] [data-layout-post-card] .breeze-tile{display:none}
+html[data-layout=cards] [data-layout-post-card] .breeze-tile{margin:-1.25rem -1.25rem 1rem;width:calc(100% + 2.5rem)}
+html[data-breeze="page"] main :is([data-knowledge-path-step],section li) a[class*="text-"]:not([class*="bg-"]){color:var(--breeze-blue);text-decoration:none}
+html[data-breeze="page"] main :is([data-knowledge-path-step],section li) a[class*="text-"]:hover{text-decoration:underline}
+html[data-breeze="page"] main [data-knowledge-path-step] span {color:var(--breeze-blue)}
+html[data-breeze="page"] main .prose :is(h1,h2,h3){letter-spacing:0}
+html[data-breeze="page"] main .prose h1{font-size:clamp(27px,3.2vw,38px)}
+@media(max-width:1190px){html[data-breeze]{--breeze-width:90%}}
+@media(max-width:840px){html[data-breeze]{--navbar-height:60px;--breeze-width:91%}}
+@media(prefers-reduced-motion:reduce){html[data-breeze]{scroll-behavior:auto}}

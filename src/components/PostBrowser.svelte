@@ -145,6 +145,9 @@
     <ul data-layout-post-list class="mt-5 grid gap-4 sm:grid-cols-2">
       {#each model.items as post}
         <li data-layout-post-card class="min-w-0 border-3 border-[#0284c7] bg-[#e0f2fe] p-4 dark:bg-slate-900">
+          {#if post.cover}
+            <img class="breeze-tile" src={post.cover} alt="" loading="lazy" />
+          {/if}
           <a data-post-link href={post.href} class="flex min-h-[44px] min-w-0 max-w-full items-center break-all font-black text-[#075985] underline decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0ea5e9]/40 dark:text-[#bae6fd]">{post.title}</a>
           <p data-layout-post-meta class="mt-2 text-sm font-black">{post.date}{post.category ? ` · ${post.category}` : ''}</p>
           <p data-layout-post-summary class="mt-2 break-words font-bold leading-6">{post.description}</p>
